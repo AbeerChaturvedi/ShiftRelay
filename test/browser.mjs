@@ -18,7 +18,11 @@ try {
     375,
   );
   await click("New handoff");
-  await page.getByLabel("Title").fill("Review logs");
+  const title = page.getByLabel("Title");
+  await title.fill("   ");
+  assert.equal(await title.evaluate((input) => input.checkValidity()), false);
+  await title.fill("Review logs");
+  assert.equal(await title.evaluate((input) => input.checkValidity()), true);
   await page.getByLabel("Context").fill("Compare timestamps");
   await click("Create handoff");
   const card = page
@@ -26,7 +30,11 @@ try {
     .filter({ hasText: "Review logs" })
     .first();
   await card.getByText("Claim", { exact: true }).click();
-  await page.getByLabel("Your name").fill("Avery");
+  const owner = page.getByLabel("Your name");
+  await owner.fill("  ");
+  assert.equal(await owner.evaluate((input) => input.checkValidity()), false);
+  await owner.fill("Avery");
+  assert.equal(await owner.evaluate((input) => input.checkValidity()), true);
   await click("Confirm claim");
   await page.getByLabel("Search handoffs").fill("Avery");
   await card.getByText("Resolve", { exact: true }).click();

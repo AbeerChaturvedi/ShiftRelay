@@ -108,3 +108,18 @@ test("invalid JSON and oversized payloads return JSON errors", async () => {
     assert.ok((await r.json()).error);
   }
 });
+
+test("an old tab cannot claim a reopened handoff with the original version", async () => {
+  const { _id } = await create();
+  const claim = { stage: "Claimed", owner: "Lee", version: 0 };
+  await send(claim, 200, _id);
+  await send({ stage: "Resolved", version: 1 }, 200, _id);
+  await send({ stage: "Open", version: 2 }, 200, _id);
+  await send(claim, 409, _id);
+  const saved = await items.findOne({ _id: new ObjectId(_id) });
+  assert.equal(saved.version, 3);
+  assert.equal(saved.owner, "");
+  const fresh = await send({ ...claim, version: saved.version }, 200, _id);
+  assert.equal(fresh.owner, "Lee");
+  assert.equal(fresh.version, 4);
+});
