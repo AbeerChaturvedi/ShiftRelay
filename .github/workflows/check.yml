@@ -1,0 +1,26 @@
+name: Verify handoffs
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Exercise seeded board in Chrome
+        run: |
+          node server/demo.js &
+          for i in {1..60}; do curl -sf http://127.0.0.1:3000/api/items && break || sleep 1; done
+          node test/browser.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: board
+          path: docs/board.png
