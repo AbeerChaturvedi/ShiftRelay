@@ -39,21 +39,25 @@ The only cycle is Open → Claimed → Resolved → Open. A single findOneAndUpd
 
 ## Verification
 
-Run `npm test` for six integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
+Run `npm test` for seven integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
 
 The [first browser run](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50721964258) stopped before the claim step. A doubled backslash in the JSX input patterns rejected ordinary text. [The fix](https://github.com/AbeerChaturvedi/ShiftRelay/commit/6534bee) corrected both inputs. The [rerun](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50722610698) passed the build, six API tests and a 375px Chrome workflow through creation, claim, search, resolution, reopening and reload.
 
 ## Code0 development experience
 
-Code0 2.3.5 ran in VS Code 1.150.0. The following checks describe the limits of the signed-out session. No chat response or indexed analysis was available.
+Used Code0 2.3.5 with the public ShiftRelay checkout. The signed-in graph, Functions and Git Tree views supported these checks. Chat providers stopped before generating answers.
 
-| Development question | Code0 activity | Independent check and outcome |
+| Activity | What Code0 showed | Independent verification and result |
 |---|---|---|
-| Is the checkout available for analysis? | Refreshed Files and tried Add a repository. The message explained the team graph requires sign-in. | Checked origin and the published branch separately. Opening the checkout alone did not populate Files. |
-| Which change touched title validation? | Invoked Toggle Inline Blame on main.jsx and checked adjacent lines. No attribution was visible. | Ran git blame -L 242,243 src/main.jsx. The label came from 83b0c66 and the pattern from 6534bee. The browser rerun confirmed the fix. |
-| How does a claim reach storage? | Open Repository Graph returned the Frigga login screen. | Traced submit → sync → request → PATCH → findOneAndUpdate manually. The concurrent test verifies one success and one conflict. |
+| Trace server startup | Graph → Files separated demo.js, start.js and app.js. Selecting start.js showed one incoming and one outgoing edge. | Checked the dynamic import in demo.js and the createApp import in start.js. Confirmed the temporary database is isolated from ordinary startup. |
+| Review database integration | The mongodb package inspector identified app.js and start.js as consumers. | Checked ObjectId validation separately from MongoClient.connect. Integration tests verify missing and malformed IDs. |
+| Audit the claim workflow | Functions grouped three routes under server and identified app.js as the entry. | Reviewed the PATCH filter and added a test that replays a stale claim after reopening. Version 0 is rejected even when the stage is Open again. Version 3 succeeds. |
+| Prevent validation regressions | Git Tree → Diff and Blame traced both input changes at lines 236 and 243 to 6534bee. | Compared git blame with the browser failure. Added Chrome assertions for blank and valid owner and title fields. Both inputs passed. |
+
+The expanded suite in c1c316f passed seven local integration tests and the mobile browser run.
 
 ## Boundaries
 
 Designed for a trusted local demo. Names are self-reported, and any visitor with access can change a handoff. The server binds to loopback. Use synthetic data. A shared deployment would need identity, authorization, pagination and an audit trail. Updates from other tabs require Refresh.
+
 
