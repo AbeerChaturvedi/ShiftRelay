@@ -233,14 +233,14 @@ function Board() {
               <p>{target.title}</p>
               <label>
                 Your name
-                <input name="owner" required maxLength="32" pattern=".*\\S.*" />
+                <input name="owner" required maxLength="32" pattern=".*\S.*" />
               </label>
             </>
           ) : (
             <>
               <label>
                 Title
-                <input required name="title" maxLength="90" pattern=".*\\S.*" />
+                <input required name="title" maxLength="90" pattern=".*\S.*" />
               </label>
               <label>
                 Context
@@ -265,3 +265,4 @@ function Board() {
   );
 }
 createRoot(document.getElementById("root")).render(<Board />);
+
