@@ -1,7 +1,10 @@
 import { MongoMemoryServer } from "mongodb-memory-server-core";
 process.env.SHIFT_DEMO = "1";
 const { start } = await import("./start.js");
-const db = await MongoMemoryServer.create({ binary: { version: "7.0.14" } });
+const db = await MongoMemoryServer.create({
+  instance: { launchTimeout: 60000 },
+  binary: { version: "7.0.14" },
+});
 const examples = [
   [
     "Investigate checkout timeouts",

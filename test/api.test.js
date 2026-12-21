@@ -5,7 +5,10 @@ import { MongoClient, ObjectId } from "mongodb";
 import { createApp } from "../server/app.js";
 let db, client, server, items, url;
 before(async () => {
-  db = await MongoMemoryServer.create({ binary: { version: "7.0.14" } });
+  db = await MongoMemoryServer.create({
+    instance: { launchTimeout: 60000 },
+    binary: { version: "7.0.14" },
+  });
   client = await MongoClient.connect(db.getUri());
   items = client.db().collection("handoffs");
   server = createApp(items).listen(0, "127.0.0.1");
