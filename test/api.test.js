@@ -123,3 +123,40 @@ test("an old tab cannot claim a reopened handoff with the original version", asy
   assert.equal(fresh.owner, "Lee");
   assert.equal(fresh.version, 4);
 });
+
+test("100 claimants race for one version in three independent rounds", {
+  timeout: 120000,
+}, async () => {
+  for (let round = 1; round <= 3; round++) {
+    const item = await create();
+    const started = performance.now();
+    const attempts = await Promise.all(
+      Array.from({ length: 100 }, async (_, i) => {
+        const owner = "worker-" + i;
+        const response = await fetch(url + "/" + item._id, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ version: 0, stage: "Claimed", owner }),
+          signal: AbortSignal.timeout(30000),
+        });
+        const body = await response.json();
+        return { owner, body, status: response.status, ms: performance.now() - started };
+      }),
+    );
+    const wins = attempts.filter((a) => a.status === 200);
+    const conflicts = attempts.filter((a) => a.status === 409);
+    assert.equal(wins.length, 1);
+    assert.equal(conflicts.length, 99);
+    assert.equal(wins[0].body.owner, wins[0].owner);
+    const saved = await items.findOne({ _id: new ObjectId(item._id) });
+    assert.equal(saved.owner, wins[0].owner);
+    assert.equal(saved.version, 1);
+    assert.equal(saved.stage, "Claimed");
+    const times = attempts.map((a) => a.ms).sort((a, b) => a - b);
+    console.log(JSON.stringify({
+      round, wins: wins.length, conflicts: conflicts.length,
+      p95BatchMs: Math.round(times[94]), storedVersion: saved.version,
+      node: process.version, platform: process.platform, arch: process.arch,
+    }));
+  }
+});

@@ -39,7 +39,7 @@ The only cycle is Open → Claimed → Resolved → Open. A single findOneAndUpd
 
 ## Verification
 
-Run `npm test` for seven integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
+Run `npm test` for eight integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
 
 The [first browser run](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50721964258) stopped before the claim step. A doubled backslash in the JSX input patterns rejected ordinary text. [The fix](https://github.com/AbeerChaturvedi/ShiftRelay/commit/6534bee) corrected both inputs. The [rerun](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50722610698) passed the build, six API tests and a 375px Chrome workflow through creation, claim, search, resolution, reopening and reload.
 
@@ -61,3 +61,11 @@ The expanded suite in c1c316f passed seven local integration tests and the mobil
 Designed for a trusted local demo. Names are self-reported, and any visitor with access can change a handoff. The server binds to loopback. Use synthetic data. A shared deployment would need identity, authorization, pagination and an audit trail. Updates from other tabs require Refresh.
 
 
+
+### Reproduce a contested handoff
+
+Run `npm ci`, then `npm test` with Node 24. The integration suite uses an ephemeral MongoDB 7.0.14 process and may download its binary on first use. The final test creates a fresh item in each of three rounds. It starts 100 PATCH requests without waiting for earlier responses, each using version zero and a distinct owner.
+
+The test requires one 200 response and 99 conflicts per round. It reads the document directly from MongoDB to verify that the winning owner, Claimed stage and version one persisted. A timeout, unexpected status or inconsistent document fails the test. Each JSON line records the 95th completion time from the common batch start, including local dispatch and response parsing. This tests correctness under contention on one document. It cannot establish production capacity.
+
+The compare-and-set predicate includes ID, previous stage and version. Reopening increases the version, so an old claim cannot become valid again. The demo trusts caller names. Keep it local until identity and permissions are enforced.
