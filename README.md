@@ -39,7 +39,7 @@ The only cycle is Open → Claimed → Resolved → Open. A single findOneAndUpd
 
 ## Verification
 
-Run `npm test` for eight integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
+Run `npm test` for twelve integration tests against a temporary MongoDB process. Run `node test/browser.mjs` with the demo running and Chrome installed. This writes a screenshot and changes the demo data. Use a fresh demo for repeatable results.
 
 The [first browser run](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50721964258) stopped before the claim step. A doubled backslash in the JSX input patterns rejected ordinary text. [The fix](https://github.com/AbeerChaturvedi/ShiftRelay/commit/6534bee) corrected both inputs. The [rerun](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/50722610698) passed the build, six API tests and a 375px Chrome workflow through creation, claim, search, resolution, reopening and reload.
 
@@ -68,4 +68,21 @@ Run `npm ci`, then `npm test` with Node 24. The integration suite uses an epheme
 
 The test requires one 200 response and 99 conflicts per round. It reads the document directly from MongoDB to verify that the winning owner, Claimed stage and version one persisted. A timeout, unexpected status or inconsistent document fails the test. Each JSON line records the 95th completion time from the common batch start, including local dispatch and response parsing. This tests correctness under contention on one document. It cannot establish production capacity.
 
-The compare-and-set predicate includes ID, previous stage and version. Reopening increases the version, so an old claim cannot become valid again. The demo trusts caller names. Keep it local until identity and permissions are enforced.
+The compare-and-set predicate includes ID, previous stage and version. Reopening increases the version, so an old claim cannot become valid again. The default loopback demo trusts caller names. Use the optional account mode below for local role checks.
+
+[Hosted race evidence](https://github.com/AbeerChaturvedi/ShiftRelay/actions/runs/52329638904) on Linux x64, Node 24.24.0 and MongoDB 7.0.14 recorded a single winner, 99 conflicts and the correct version-one owner in all three rounds. The 95th completion from each batch start took 182, 122 and 115 ms respectively.
+
+### Retry and access contract
+
+POST accepts an optional Idempotency-Key of 8–100 letters, numbers, underscores or hyphens. A unique sparse index scopes the key to the signed-in account or the shared demo. A replay returns the current document with 200. Different normalized fields for that key return 409. The board retains a key for retries while the same creation dialog stays open. A changed payload starts a new intent.
+
+GET accepts stage, limit (1–100, default 100) and nonnegative offset up to 999999. X-Has-More signals another page. Offset pages may shift during writes. Reload for a fresh view. The latest 50 state events are stored in the same document and updated atomically. This bounded history is not an immutable audit service. Each process logs method, route template, duration and status and admits 600 requests per minute across the local board.
+
+Set SHIFT_ACCOUNTS to a JSON object keyed by account name with role and secret fields. For a disposable operator in PowerShell, generate a new value locally and keep it private.
+
+```powershell
+$env:SHIFT_ACCOUNTS = @{Mira=@{role='operator';secret=[guid]::NewGuid().ToString()}} | ConvertTo-Json -Compress
+npm run demo
+```
+
+Use a private browser window for HTTP Basic authentication. Claims must use the account name. A viewer can read, an operator can also create, claim and resolve their own items, and a lead can additionally resolve any claim or reopen. A mismatched owner during resolution returns 409. Invalid configuration stops startup. When unset the original local demonstration remains available without authentication. Keep the service on loopback. Basic credentials need encrypted transport outside local development. Never commit account values.
