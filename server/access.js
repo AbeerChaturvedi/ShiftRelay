@@ -1,5 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 
+export function parseAccounts(raw) {
+  if (raw === undefined) return undefined;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw Error("Invalid SHIFT_ACCOUNTS JSON");
+  }
+}
+
 // A single-process, loopback-only installation. Never log Authorization or bodies.
 export function access({ accounts, limit = 600, log } = {}) {
   if (

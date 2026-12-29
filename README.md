@@ -11,7 +11,7 @@ At the end of a support shift, a message like “check the import queue” can g
 Use Node.js 24 with npm. From a fresh checkout run
 
 ```sh
-git clone https://github.com/AbeerChaturvedi/ShiftRelay.git
+git clone --branch test/handoff-contention https://github.com/AbeerChaturvedi/ShiftRelay.git
 cd ShiftRelay
 npm ci
 npm run demo
@@ -58,7 +58,7 @@ The expanded suite in c1c316f passed seven local integration tests and the mobil
 
 ## Boundaries
 
-Designed for a trusted local demo. Names are self-reported, and any visitor with access can change a handoff. The server binds to loopback. Use synthetic data. A shared deployment would need identity, authorization, pagination and an audit trail. Updates from other tabs require Refresh.
+The default board binds to loopback and trusts self-reported names. Use synthetic data. Optional account mode enforces roles, but a shared deployment still needs managed identities, encrypted transport and durable audit retention. Refresh to see updates from other tabs. Offset pagination bounds each response. The browser still loads the whole board for search.
 
 
 

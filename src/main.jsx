@@ -170,7 +170,7 @@ function Board() {
           </button>
         </div>
       </header>
-      <main>
+      <main aria-busy={busy}>
         <section>
           <div>
             <label className="eyebrow">OPERATIONS</label>
@@ -219,7 +219,7 @@ function Board() {
           ))}
         </div>
         {!shown.length && !error && (
-          <p className="empty">
+          <p role="status" className="empty">
             {busy
               ? "Loading…"
               : items.length
@@ -229,6 +229,7 @@ function Board() {
         )}
       </main>
       <dialog
+        aria-labelledby="handoff-title"
         ref={modal}
         onCancel={(e) => {
           if (busy) e.preventDefault();
@@ -237,7 +238,9 @@ function Board() {
       >
         <form onSubmit={submit} key={target?._id || "new"}>
           <section>
-            <h2>{target ? "Claim handoff" : "New handoff"}</h2>
+            <h2 id="handoff-title">
+              {target ? "Claim handoff" : "New handoff"}
+            </h2>
             <button
               type="button"
               disabled={busy}

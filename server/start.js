@@ -1,6 +1,8 @@
+import { parseAccounts } from "./access.js";
 import { MongoClient } from "mongodb";
 import { createApp, prepare } from "./app.js";
 export async function start(uri, seed = []) {
+  const accounts = parseAccounts(process.env.SHIFT_ACCOUNTS);
   const client = await MongoClient.connect(uri, {
     serverSelectionTimeoutMS: 5000,
   });
@@ -8,10 +10,6 @@ export async function start(uri, seed = []) {
   await prepare(items);
   if (seed.length) await items.insertMany(seed);
   const port = Number(process.env.PORT || 3000);
-  const accounts =
-    process.env.SHIFT_ACCOUNTS === undefined
-      ? undefined
-      : JSON.parse(process.env.SHIFT_ACCOUNTS);
   createApp(items, {
     accounts,
     log: (event) => console.log(JSON.stringify(event)),

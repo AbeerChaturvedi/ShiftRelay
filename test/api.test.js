@@ -1,3 +1,4 @@
+import { parseAccounts } from "../server/access.js";
 import { before, after, test } from "node:test";
 import assert from "node:assert/strict";
 import { MongoMemoryServer } from "mongodb-memory-server-core";
@@ -254,6 +255,9 @@ test("configured roles enforce identity and atomic owner history", async (t) => 
 });
 
 test("invalid role configurations fail closed and request budget is bounded", async (t) => {
+  assert.throws(() => parseAccounts("private-invalid-input"), {
+    message: "Invalid SHIFT_ACCOUNTS JSON",
+  });
   assert.throws(() => createApp(items, { accounts: {} }));
   const limited = createApp(items, { limit: 1 }).listen(0, "127.0.0.1");
   t.after(() => limited.close());
