@@ -15,19 +15,26 @@ import {
 import "./style.css";
 
 const filters = ["All", "Open", "Claimed", "Resolved"];
-async function request(path = "", data) {
+async function request(path = "", data, key) {
   const response = await fetch(
     "/api/items" + path,
     data
       ? {
           method: path ? "PATCH" : "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(key ? { "Idempotency-Key": key } : {}),
+          },
           body: JSON.stringify(data),
         }
       : {},
   );
   const result = await response.json();
   if (!response.ok) throw Error(result.error);
+  if (!data && response.headers.get("X-Has-More") === "true") {
+    const offset = Number(new URLSearchParams(path).get("offset") || 0);
+    return result.concat(await request("?offset=" + (offset + result.length)));
+  }
   return result;
 }
 function Handoff({ item, act, busy }) {
@@ -87,12 +94,23 @@ function Board() {
     [busy, setBusy] = useState(false),
     [target, setTarget] = useState(null);
   const modal = useRef(null);
+  const creation = useRef(null);
   async function sync(path, data) {
     setBusy(true);
     setError("");
     try {
       if (data) {
-        const saved = await request(path, data);
+        if (!path && creation.current?.body !== JSON.stringify(data))
+          creation.current = {
+            body: JSON.stringify(data),
+            key: crypto.randomUUID(),
+          };
+        const saved = await request(
+          path,
+          data,
+          path ? null : creation.current.key,
+        );
+        creation.current = null;
         setItems((rows) => [saved, ...rows.filter((x) => x._id !== saved._id)]);
         modal.current.close();
         setFilter("All");
@@ -108,6 +126,7 @@ function Board() {
     sync();
   }, []);
   function show(item) {
+    creation.current = null;
     setTarget(item);
     setError("");
     modal.current.showModal();
@@ -151,7 +170,7 @@ function Board() {
           </button>
         </div>
       </header>
-      <main>
+      <main aria-busy={busy}>
         <section>
           <div>
             <label className="eyebrow">OPERATIONS</label>
@@ -200,7 +219,7 @@ function Board() {
           ))}
         </div>
         {!shown.length && !error && (
-          <p className="empty">
+          <p role="status" className="empty">
             {busy
               ? "Loading…"
               : items.length
@@ -210,6 +229,7 @@ function Board() {
         )}
       </main>
       <dialog
+        aria-labelledby="handoff-title"
         ref={modal}
         onCancel={(e) => {
           if (busy) e.preventDefault();
@@ -218,7 +238,9 @@ function Board() {
       >
         <form onSubmit={submit} key={target?._id || "new"}>
           <section>
-            <h2>{target ? "Claim handoff" : "New handoff"}</h2>
+            <h2 id="handoff-title">
+              {target ? "Claim handoff" : "New handoff"}
+            </h2>
             <button
               type="button"
               disabled={busy}
@@ -265,4 +287,3 @@ function Board() {
   );
 }
 createRoot(document.getElementById("root")).render(<Board />);
-
